@@ -245,3 +245,38 @@ The last one was a trial through a temporary server that rewrote the two pages o
 1. **Enter and Space in a listbox.** R2 says they come free because the items are buttons or links, but `<li role=option>` is neither, so only a click works there (or follows-focus). I left it out and said so in the README. Shall I add a key handler for `role=option` items?
 2. **Clicking a pressed toggle button** does nothing (R6). MUI's exclusive ToggleButtonGroup clears the selection instead. Do you want an option for that later?
 3. **The types are in the submodule** (types/be-selective/types.d.ts), so they need their own commit in the types repo, before this one.
+
+## Bruce's Response II
+
+Please add support for item 1 above (enter and space) and add your implementation notes below.
+
+
+## Claude's Implementation Notes II
+
+Enter and Space now choose the focused `role=option` item, in [be-selective.js](../be-selective.js) (`#pressOption`).
+
+### How it works
+
+1. **The key becomes a click.** be-selective calls `click()` on the option, so the choice takes the same path as before (R5 to R13), and any click handler the page has on the option runs too, as it would for a button.
+2. **Space no longer scrolls the page** when an option has the focus. That includes a disabled option, which still can't be chosen.
+3. **Holding the key down** clicks once.
+
+### When it stays out of the way
+
+| Case | Why |
+|---|---|
+| The option is a button, a link or a form field | The browser handles its keys already |
+| The focus is on something inside the option, such as a text field | The key belongs to that field |
+| Ctrl, Alt, Shift or Cmd is held | Those are shortcuts |
+| The page's own handler called `preventDefault()` | The page has the last word |
+| The item isn't a `role=option` | Tabs and toggle buttons should be buttons, and nav items links |
+
+### Not covered
+
+A listbox that keeps the focus itself and points to the current option with `aria-activedescendant`. The options have to take the focus, as they do with `focusgroup`. The README says so.
+
+### Testing
+
+Three new tests use real key presses: both keys choosing, Space not scrolling, and the cases in the table above except the last. All 27 tests in this repo pass, and so do the 34 tree-mui Tabs and List tests, run the same way as last time. One list test ("text: secondary in body2…") failed once while both suites were running at the same time. It then passed alone and in 12 repeats. It checks text styles in a list that doesn't use be-selective, and reads them without waiting, so I take it to be a timing flake in that test.
+
+Item 2 of "Your call", clearing a toggle group by clicking its pressed button, is unchanged: that click still does nothing.

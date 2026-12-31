@@ -133,6 +133,60 @@ test('listbox, by the emoji, with nothing selected at start', async ({ page }) =
     expect(await changes(page)).toEqual([{ group: 'listbox', item: 'o1', previousItem: null, type: 'ItemChangeEvent' }]);
 });
 
+test('listbox: Enter and Space choose the focused option, as a click would', async ({ page }) => {
+    await page.evaluate(() => {
+        window.clicks = [];
+        document.addEventListener('click', e => clicks.push(e.target.id));
+        document.getElementById('o1').focus();
+        scrollTo(0, 0);
+    });
+    await page.keyboard.press('Space');
+    expect(await attrs(page, '#listbox [role=option]', 'aria-selected')).toEqual(['false', 'true']);
+    await page.locator('#o0').evaluate(o => o.focus({ preventScroll: true }));
+    await page.keyboard.press('Control+Enter');
+    expect(await attrs(page, '#listbox [role=option]', 'aria-selected')).toEqual(['false', 'true']);
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter'); // held down:  repeats
+    await page.keyboard.up('Enter');
+    expect(await attrs(page, '#listbox [role=option]', 'aria-selected')).toEqual(['true', 'false']);
+    expect((await changes(page)).map(c => c.item)).toEqual(['o1', 'o0']);
+    expect(await page.evaluate(() => clicks)).toEqual(['o1', 'o0']);
+});
+
+test('listbox: Space on an option doesn\'t scroll the page', async ({ page }) => {
+    // the control:  on the page itself, it does
+    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, 0); });
+    await page.locator('#o1').evaluate(o => o.focus({ preventScroll: true }));
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press('Space');
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
+test('listbox: keys in a field inside an option, on a disabled option, on a button, or already handled', async ({ page }) => {
+    const selected = () => page.locator('#options [aria-selected=true]').getAttribute('id');
+    await page.locator('#m1-field').focus();
+    await page.keyboard.type('a b');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#m1-field')).toHaveValue('a b');
+    await page.locator('#m2').focus();
+    await page.keyboard.press('Enter');
+    expect(await selected()).toBe('m0');
+    // the page's own handler has the last word
+    await page.locator('#m1').evaluate(o => { o.addEventListener('keydown', e => e.preventDefault(), { once: true }); o.focus(); });
+    await page.keyboard.press('Enter');
+    expect(await selected()).toBe('m0');
+    await page.keyboard.press('Enter');
+    expect(await selected()).toBe('m1');
+    // a button's click is the browser's, and there's only one
+    await page.locator('#m3').evaluate(o => { window.clicks = 0; o.addEventListener('click', () => clicks++); o.focus(); });
+    await page.keyboard.press('Enter');
+    expect(await selected()).toBe('m3');
+    expect(await page.evaluate(() => clicks)).toBe(1);
+});
+
 test('no roles and no override: left alone, with one warning', async ({ page }) => {
     const before = await page.locator('#undeclared').innerHTML();
     await page.locator('#u0').click();

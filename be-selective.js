@@ -9,6 +9,9 @@ import {ItemChangeEvent} from './Events.js';
 
 const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
+/** Left to the browser, which has its own handling of Enter and Space for these. */
+const clickedByKeys = 'a[href], button, input, select, textarea, summary';
+
 /** @type {SelectionState[]} */
 const states = ['aria-selected', 'aria-pressed', 'aria-current'];
 
@@ -142,6 +145,7 @@ class BeSelective {
         enhancedElement.addEventListener('focusin', e => {
             this.#choose('focus', items => indexAt(items, e.target));
         });
+        enhancedElement.addEventListener('keydown', e => this.#pressOption(/** @type {KeyboardEvent} */ (e)));
         this.#ready = true;
         this.#listenForMatches(enhancedElement);
         const snapshot = this.#read();
@@ -156,6 +160,23 @@ class BeSelective {
         this.#pending = undefined;
         if(pending !== undefined) self.selectedItem = pending;
         return /** @type {PAP} */ ({resolved: true});
+    }
+
+    /**
+     * Enter and Space on a listbox's option.  The browser clicks a button
+     * for these keys, but not an <li role=option>, so do the same for it.
+     * @param {KeyboardEvent} e
+     */
+    #pressOption(e){
+        const {key, defaultPrevented, ctrlKey, metaKey, altKey, shiftKey, isComposing, repeat} = e;
+        if((key !== 'Enter' && key !== ' ') || defaultPrevented || isComposing) return;
+        if(ctrlKey || metaKey || altKey || shiftKey) return;
+        // only when the focus is on the option itself, not on something inside it (or in its shadow root)
+        const option = e.composedPath()[0];
+        if(!(option instanceof HTMLElement) || option.getAttribute('role') !== 'option') return;
+        if(option.matches(clickedByKeys) || !this.#read()?.items.includes(option)) return;
+        e.preventDefault(); // Space would scroll the page
+        if(!repeat) option.click();
     }
 
     /**

@@ -24,7 +24,9 @@ Choosing an item:
 
 An item's panel is the element its `aria-controls` names, or else the `role=tabpanel` whose `aria-labelledby` is the item's id.
 
-be-selective never adds a role or a state you haven't declared, and it doesn't fix up the initial markup:  the page should be right before the script loads.  Disabled items (`disabled` or `aria-disabled=true`) can't be chosen.  Arrow keys are left to the browser's `focusgroup`.  Enter and Space work because the items are buttons or links;  if yours aren't (`<li role=option>`), either handle those keys yourself or use `be-selective-follows-focus`.
+be-selective never adds a role or a state you haven't declared, and it doesn't fix up the initial markup:  the page should be right before the script loads.  Disabled items (`disabled` or `aria-disabled=true`) can't be chosen.  Arrow keys are left to the browser's `focusgroup`.
+
+Enter and Space choose the focused item.  The browser does that for buttons (and, with Enter, for links), and be-selective does it for `role=option` items that are neither (`<li role=option>`), by clicking them.  The options have to take the focus themselves:  a listbox that keeps the focus and uses `aria-activedescendant` isn't covered.
 
 ## What it infers
 

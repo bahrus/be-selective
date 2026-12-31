@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>be-selective demo</title>
+    <!-- #include virtual="/imports.html" -->
+    <be-hive>
+        <script type=emc src="be-selective/emc.json"></script>
+    </be-hive>
+    <script type=module>
+        import 'be-hive/be-hive.js';
+    </script>
+    <style>
+        body { font-family: system-ui; margin: 24px; }
+        [aria-selected=true], [aria-pressed=true], [aria-current=page] { font-weight: bold; outline: 2px solid currentColor; }
+        [role=tabpanel]:not([hidden]) { padding: 16px 0; }
+    </style>
+</head>
+<body>
+    <h2>Tabs</h2>
+    <div role=tablist focusgroup="tablist nomemory" aria-label="Basic tabs" be-selective>
+        <button type=button role=tab id=tab-0 aria-selected=true focusgroupstart>Item One</button>
+        <button type=button role=tab id=tab-1 aria-selected=false>Item Two</button>
+        <button type=button role=tab id=tab-2 aria-selected=false>Item Three</button>
+    </div>
+    <div role=tabpanel aria-labelledby=tab-0>Item One</div>
+    <div role=tabpanel aria-labelledby=tab-1 hidden=until-found>Item Two. Find me with ctrl+F: marmalade.</div>
+    <div role=tabpanel aria-labelledby=tab-2 hidden=until-found>Item Three</div>
+
+    <h2>One selection across two navs</h2>
+    <div be-selective>
+        <nav aria-label=Mail><a href="#inbox" aria-current=page>Inbox</a> <a href="#drafts">Drafts</a></nav>
+        <nav aria-label=More><a href="#trash">Trash</a> <a href="#spam">Spam</a></nav>
+    </div>
+
+    <h2>Toggle buttons</h2>
+    <div role=group aria-label="Text alignment" be-selective>
+        <button type=button aria-pressed=true>Left</button>
+        <button type=button aria-pressed=false>Center</button>
+        <button type=button aria-pressed=false>Right</button>
+    </div>
+</body>
+</html>

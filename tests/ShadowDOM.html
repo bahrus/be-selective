@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>be-selective in a shadow root</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <!-- the same ids outside, which must be left alone -->
+    <div role=tabpanel id=outside aria-labelledby=t1>Outside</div>
+    <div id=host></div>
+    <script type=module>
+        import {defBeSelective} from 'be-selective/def.js';
+        const emc = await defBeSelective(document.body);
+        const root = host.attachShadow({mode: 'open'});
+        root.innerHTML = `
+            <div role=tablist aria-label=shadow>
+                <button type=button role=tab id=t0 aria-selected=true>One</button>
+                <button type=button role=tab id=t1 aria-selected=false>Two</button>
+            </div>
+            <div role=tabpanel id=p0 aria-labelledby=t0>One</div>
+            <div role=tabpanel id=p1 aria-labelledby=t1 hidden=until-found>Two</div>`;
+        root.querySelector('[role=tablist]').enh.get(emc);
+    </script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Garbage collection</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <script type=module>
+        import {defBeSelective} from 'be-selective/def.js';
+        const emc = await defBeSelective(document.body);
+        const make = () => {
+            const list = document.createElement('div');
+            list.setAttribute('role', 'tablist');
+            list.innerHTML = '<button role=tab aria-selected=true>a</button><button role=tab aria-selected=false>b</button><button role=tab aria-selected=false>c</button>';
+            document.body.append(list);
+            return list;
+        };
+        // a group that stays, whose item (chosen by reference) goes
+        window.kept = make();
+        // set before it's ready, and again after
+        const enh = kept.enh.get(emc);
+        enh.selectedItem = kept.children[1];
+        // Wait for this one before making the other:  roundabout-lib (0.0.42) keeps the first
+        // instance of each class alive, through the accessors it defines on the prototype.
+        while(!enh.resolved) await new Promise(r => setTimeout(r));
+        await (async () => {
+            const list = make();
+            const other = list.enh.get(emc);
+            while(!other.resolved) await new Promise(r => setTimeout(r));
+            enh.selectedItem = kept.children[0];
+            enh.selectedItem = kept.children[1];
+            other.selectedItem = list.children[1];
+            window.refs = {item: new WeakRef(kept.children[1]), group: new WeakRef(list)};
+        })();
+        window.ready = true;
+    </script>
+</body>
+</html>

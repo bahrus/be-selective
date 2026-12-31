@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>be-selective invariants</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <script type=module>
+        import {defBeSelective} from 'be-selective/def.js';
+        const emc = await defBeSelective(document.body);
+        const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+        /**
+         * Build a tablist, play the events, and check I1 to I6 after each,
+         * and that a choice that should take effect does.
+         * Returns the first violation, or null.
+         */
+        window.play = async ({tabs, start, focusgroup, followsFocus, events}) => {
+            const box = document.createElement('div');
+            const on = i => i === start;
+            box.innerHTML = `<div role=tablist ${focusgroup ? 'focusgroup=tablist' : ''}>${tabs.map((t, i) =>
+                `<button role=tab id=t${i} aria-selected=${on(i)} ${focusgroup && on(i) ? 'focusgroupstart' : ''} ${t.disabled ? 'disabled' : ''}>${i}</button>`).join('')}</div>` +
+                tabs.map((t, i) => t.panel ? `<div role=tabpanel aria-labelledby=t${i} ${on(i) ? '' : 'hidden=until-found'}>${t.focusable ? '<a href="#">x</a>' : 'x'}</div>` : '').join('');
+            document.body.append(box);
+            try {
+                const list = box.firstElementChild;
+                const enh = list.enh.get(emc);
+                enh.followsFocus = followsFocus;
+                while(!enh.resolved) await new Promise(r => setTimeout(r));
+                const items = [...list.children];
+                const panelOf = i => box.querySelector(`[aria-labelledby=t${i}]`);
+                const selected = () => items.flatMap((t, i) => t.getAttribute('aria-selected') === 'true' ? [i] : []);
+                let fired = 0;
+                list.addEventListener('change', () => fired++);
+                for(const [n, {type, index}] of [{type: 'none', index: 0}, ...events].entries()){
+                    const i = index % items.length;
+                    const before = selected();
+                    const focused = document.activeElement === items[i]; // then focusing it is no event
+                    fired = 0;
+                    if(type === 'click') items[i].click();
+                    if(type === 'focus') items[i].focus();
+                    if(type === 'beforematch') panelOf(i)?.dispatchEvent(new Event('beforematch', {bubbles: true}));
+                    if(type === 'set') enh.selectedItem = index; // may well be out of range
+                    const now = selected();
+                    const fail = what => `${what} after event ${n} (${type} ${index})`;
+                    if(now.length > 1 || (start !== -1 && now.length !== 1)) return fail('I1');
+                    if(now.some(s => tabs[s].disabled && s !== start)) return fail('I2');
+                    for(const [t, item] of items.entries()){
+                        const panel = panelOf(t);
+                        const sel = now.includes(t);
+                        if(panel && panel.getAttribute('hidden') !== (sel ? null : 'until-found')) return fail('I3');
+                        if(focusgroup && item.hasAttribute('focusgroupstart') !== sel) return fail('I4');
+                        if(panel && panel.hasAttribute('tabindex') !== (sel && !panel.querySelector(focusable))) return fail('I5');
+                    }
+                    // not an invariant, but without it, doing nothing at all would pass
+                    const takes = type === 'click' || (type === 'focus' && followsFocus && !focused) || (type === 'beforematch' && tabs[i].panel);
+                    if(takes && !tabs[i].disabled && now[0] !== i) return fail('not chosen');
+                    if(type === 'set' && tabs[index] && !tabs[index].disabled && now[0] !== index) return fail('not chosen');
+                    if(fired !== (now[0] === before[0] ? 0 : 1)) return fail('I6');
+                }
+                return null;
+            } finally {
+                box.remove();
+            }
+        };
+    </script>
+</body>
+</html>

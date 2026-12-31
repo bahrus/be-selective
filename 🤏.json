@@ -1,0 +1,46 @@
+{
+    "enhConfig": {
+        "enhKey": "🤏",
+        "spawn": "be-selective/be-selective.js",
+        "withAttrs": {
+            "base": "🤏",
+            "itemSelector": "${base}-items",
+            "state": "${base}-state",
+            "itemProp": "${base}-item-prop",
+            "followsFocus": "${base}-follows-focus",
+            "_followsFocus": {
+                "instanceOf": "Boolean"
+            },
+            "noScroll": "${base}-no-scroll",
+            "_noScroll": {
+                "instanceOf": "Boolean"
+            }
+        }
+    },
+    "customData": {
+        "weakRef": {
+            "properties": [
+                "enhancedElement"
+            ]
+        },
+        "propagate": [
+            "resolved",
+            "itemSelector",
+            "state",
+            "itemProp",
+            "followsFocus",
+            "noScroll"
+        ],
+        "actions": {
+            "hydrate": {
+                "ifKeyIn": [
+                    "initialized"
+                ],
+                "ifAllOf": [
+                    "enhancedElement",
+                    "initialized"
+                ]
+            }
+        }
+    }
+}

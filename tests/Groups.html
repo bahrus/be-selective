@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>be-selective</title>
+    <!-- #include virtual="/imports.html" -->
+    <be-hive>
+        <script type=emc src="be-selective/emc.json"></script>
+        <script type=emc src="be-selective/🤏.json"></script>
+    </be-hive>
+    <script type=module>
+        import 'be-hive/be-hive.js';
+    </script>
+    <script>
+        // every change event, whichever group it came from
+        window.changes = [];
+        document.addEventListener('change', e => changes.push({
+            group: e.target.id, item: e.item?.id, previousItem: e.previousItem?.id ?? null, type: e.constructor.name
+        }));
+    </script>
+</head>
+<body>
+    <div id=wrapper>
+        <div role=tablist id=basic focusgroup="tablist nomemory" aria-label="basic tabs" be-selective>
+            <button type=button role=tab id=b0 aria-selected=true focusgroupstart><span id=b0-label>One</span></button>
+            <button type=button role=tab id=b1 aria-selected=false><span id=b1-label>Two</span></button>
+            <button type=button role=tab id=b2 aria-selected=false>Three</button>
+            <button type=button role=tab id=b3 aria-selected=false disabled>Disabled</button>
+            <button type=button role=tab id=b4 aria-selected=false aria-disabled=true>ARIA disabled</button>
+        </div>
+    </div>
+    <div role=tabpanel id=bp0 aria-labelledby=b0>Basic panel one</div>
+    <div role=tabpanel id=bp1 aria-labelledby=b1 hidden=until-found>Panel two <a href="#x">link</a></div>
+    <div role=tabpanel id=bp2 aria-labelledby=b2 hidden=until-found><p id=needle>Panel three</p></div>
+    <div role=tabpanel id=bp3 aria-labelledby=b3 hidden=until-found>Panel four</div>
+
+    <div role=tablist id=controls aria-label="tabs by aria-controls" be-selective be-selective-follows-focus>
+        <button type=button role=tab id=c0 aria-selected=true aria-controls=cp0>One</button>
+        <button type=button role=tab id=c1 aria-selected=false aria-controls=cp1>Two</button>
+        <!-- shares its panel with the one before -->
+        <button type=button role=tab id=c2 aria-selected=false aria-controls=cp1>Three</button>
+    </div>
+    <div role=tabpanel id=cp0>Panel one</div>
+    <div role=tabpanel id=cp1 hidden=until-found>Panel two</div>
+
+    <div id=navs be-selective>
+        <nav aria-label=mail><a id=n0 href="#inbox" aria-current=page>Inbox</a> <a id=n1 href="#drafts">Drafts</a></nav>
+        <nav aria-label=more><a id=n2 href="#trash">Trash</a> <a id=n3 href="#spam">Spam</a></nav>
+    </div>
+
+    <div role=group id=toggles aria-label=alignment be-selective>
+        <button type=button id=t0 aria-pressed=true>Left</button>
+        <button type=button id=t1 aria-pressed=false>Center</button>
+        <button type=button id=t2 aria-pressed=false>Right</button>
+    </div>
+
+    <!-- tree-mui's List:  an item selector, and a property as well -->
+    <div id=list be-selective be-selective-items=x-item be-selective-item-prop=selected>
+        <div role=navigation aria-label=a><x-item id=l0 selected aria-current=page>Inbox</x-item><x-item id=l1>Drafts</x-item></div>
+        <div role=navigation aria-label=b><x-item id=l2>Trash</x-item></div>
+    </div>
+    <script>
+        customElements.define('x-item', class extends HTMLElement {
+            #selected = this.hasAttribute('selected');
+            get selected(){ return this.#selected; }
+            set selected(v){ this.#selected = v; }
+        });
+    </script>
+
+    <ul role=listbox id=listbox aria-label=fruit 🤏>
+        <li role=option id=o0 aria-selected=false tabindex=0>Apple</li>
+        <li role=option id=o1 aria-selected=false tabindex=-1>Pear</li>
+    </ul>
+
+    <ol id=steps be-selective be-selective-items=button>
+        <li><button type=button id=s0 aria-current=step>1</button></li>
+        <li><button type=button id=s1>2</button></li>
+    </ol>
+
+    <div id=undeclared be-selective><button type=button id=u0>One</button><button type=button id=u1>Two</button></div>
+
+    <div role=tablist id=scroller aria-label=scroller be-selective style="width:200px;overflow:auto;white-space:nowrap">
+        <button type=button role=tab id=sc0 aria-selected=true style="width:180px">One</button>
+        <button type=button role=tab id=sc1 aria-selected=false style="width:180px">Two</button>
+    </div>
+    <div role=tablist id=no-scroller aria-label="no scroll" be-selective be-selective-no-scroll style="width:200px;overflow:auto;white-space:nowrap">
+        <button type=button role=tab id=ns0 aria-selected=true style="width:180px">One</button>
+        <button type=button role=tab id=ns1 aria-selected=false style="width:180px">Two</button>
+    </div>
+</body>
+</html>

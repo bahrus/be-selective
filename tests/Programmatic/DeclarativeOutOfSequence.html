@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DeclarativeOutOfSequence</title>
+    <!-- #include virtual="/imports.html" -->
+</head>
+<body>
+    <div role=tablist id=tabs aria-label=tabs>
+        <button type=button role=tab id=t0 aria-selected=true>One</button>
+        <button type=button role=tab id=t1 aria-selected=false>Two</button>
+        <button type=button role=tab id=t2 aria-selected=false>Three</button>
+    </div>
+    <div role=tabpanel aria-labelledby=t0>One</div>
+    <div role=tabpanel aria-labelledby=t1 hidden=until-found>Two</div>
+    <div role=tabpanel aria-labelledby=t2 hidden=until-found>Three</div>
+    <script type=module>
+        import {defBeSelective} from 'be-selective/def.js';
+        tabs.enh.set.beSelective.followsFocus = true;
+        tabs.enh.set.beSelective.selectedItem = 't1'; // an id
+        await defBeSelective(document.body);
+    </script>
+</body>
+</html>
